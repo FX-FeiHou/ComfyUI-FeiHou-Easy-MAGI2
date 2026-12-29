@@ -83,6 +83,33 @@ class _MemoryStatus(ctypes.Structure):
     ]
 
 
+def container_ram(root: Path = Path("/sys/fs/cgroup")) -> tuple[int, int] | None:
+    """容器自己的内存 (可用, 上限)；没有上限时返回 None。云主机上 psutil 看到的是整台宿主机，照它分配会被系统杀掉。"""
+    for limit, used, stat, cache in (("memory.max", "memory.current", "memory.stat", "inactive_file"),
+                                     ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes",
+                                      "memory/memory.stat", "total_inactive_file")):
+        try:
+            top, now = int((root / limit).read_text()), int((root / used).read_text())
+            stats = dict(line.split() for line in (root / stat).read_text().splitlines())
+        except (OSError, ValueError):  # 没有这个文件，或者写着 max（不限）
+            continue
+        if top < 1 << 60:  # v1 用一个极大的数表示不限
+            return max(0, top - now + int(stats.get(cache, 0))), top  # 文件缓存随时能回收，不算占用
+    return None
+
+
+def host_ram(meminfo: Path = Path("/proc/meminfo")) -> tuple[int, int]:
+    """整机内存 (可用, 总量)。直接读系统文件：有的云平台改写了 psutil，把文件缓存也算成占用，读过大文件后可用会变成 0。"""
+    try:
+        rows = dict(line.split(":", 1) for line in meminfo.read_text().splitlines() if ":" in line)
+        return tuple(int(rows[key].split()[0]) * 1024 for key in ("MemAvailable", "MemTotal"))
+    except (OSError, KeyError, ValueError, IndexError):  # 不是 Linux
+        import psutil
+
+        memory = psutil.virtual_memory()
+        return int(memory.available), int(memory.total)
+
+
 def ram_status() -> tuple[int, int]:
     """(可用, 总量)。Windows 上还受“提交上限”（物理内存 + 页面文件）限制，取两者较小值。"""
     if os.name == "nt":
@@ -90,10 +117,10 @@ def ram_status() -> tuple[int, int]:
         status.length = ctypes.sizeof(status)
         if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             return int(min(status.avail_phys, status.avail_page)), int(status.total_phys)
-    import psutil
-
-    memory = psutil.virtual_memory()
-    return int(memory.available), int(memory.total)
+    free, total = host_ram()
+    if inside := container_ram():
+        free, total = min(free, inside[0]), min(total, inside[1])
+    return free, total
 
 
 class _NvmlMemory(ctypes.Structure):

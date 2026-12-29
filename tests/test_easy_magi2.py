@@ -612,6 +612,49 @@ class Engine(Folder):
 
 
 class Plan(unittest.TestCase):
+    def test_container_memory_limit(self):
+        """云端容器：按容器上限算，不按宿主机算。"""
+        import tempfile
+
+        def put(root, files):
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+
+        gb = 1024**3
+        with tempfile.TemporaryDirectory() as tmp:
+            v2, v1, free = (Path(tmp) / n for n in ("v2", "v1", "free"))
+            put(v2, {"memory.max": f"{60 * gb}\n", "memory.current": f"{30 * gb}\n",
+                     "memory.stat": f"anon {10 * gb}\ninactive_file {20 * gb}\n"})
+            put(v1, {"memory/memory.limit_in_bytes": f"{60 * gb}", "memory/memory.usage_in_bytes": f"{30 * gb}",
+                     "memory/memory.stat": f"cache 1\ntotal_inactive_file {5 * gb}\n"})
+            put(free, {"memory.max": "max\n", "memory.current": "1\n", "memory.stat": "anon 1\n",
+                       "memory/memory.limit_in_bytes": "9223372036854771712", "memory/memory.usage_in_bytes": "1",
+                       "memory/memory.stat": "cache 1\n"})
+            self.assertEqual(tiering.container_ram(v2), (50 * gb, 60 * gb))
+            self.assertEqual(tiering.container_ram(v1), (35 * gb, 60 * gb))
+            self.assertIsNone(tiering.container_ram(free))
+            self.assertIsNone(tiering.container_ram(Path(tmp) / "none"))
+
+    def test_patched_psutil_is_ignored(self):
+        """云平台把 psutil 的可用内存改成 0 时，仍按系统文件和容器上限算。"""
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock
+
+        gb, zero = 1024**3, SimpleNamespace(available=0, total=90 * 1024**3)
+        with tempfile.TemporaryDirectory() as tmp:
+            info = Path(tmp) / "meminfo"
+            info.write_text(f"MemTotal:       {503 * 1024**2} kB\nMemFree:  1 kB\nMemAvailable:   {299 * 1024**2} kB\nHugePages_Total:       0\n")
+            with mock.patch("psutil.virtual_memory", return_value=zero):
+                self.assertEqual(tiering.host_ram(info), (299 * gb, 503 * gb))
+                self.assertEqual(tiering.host_ram(Path(tmp) / "none"), (0, 90 * gb))  # 读不到才用 psutil
+                host = tiering.host_ram(info)
+                with mock.patch.object(tiering, "os", SimpleNamespace(name="posix")), \
+                        mock.patch.object(tiering, "host_ram", return_value=host), \
+                        mock.patch.object(tiering, "container_ram", return_value=(87 * gb, 90 * gb)):
+                    self.assertEqual(tiering.ram_status(), (87 * gb, 90 * gb))
+
     def test_bigger_machines_stream_less(self):
         layout, last = tiering.nominal_layout(), None
         for vram, ram in ((8, 32), (12, 64), (32, 64), (32, 128), (96, 256)):
