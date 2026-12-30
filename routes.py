@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 from . import assets, tiering
-from .nodes import ASPECTS, RESOLUTIONS, output_size, plan_for
+from .nodes import ASPECTS, FRAME_RATES, RESOLUTIONS, output_size, plan_for
 
 _registered = False
 
@@ -18,7 +18,7 @@ def _tokens(output: dict) -> int:
     """按连着的生成节点估算 token；没连或参数不全时按 640x352、5 秒算。"""
     width, height = output_size(ASPECTS.get(output.get("aspect")) or 16 / 9, RESOLUTIONS.get(output.get("resolution"), 640 * 352))
     seconds = min(15.0, max(1.0, float(output.get("seconds") or 5)))
-    return tiering.output_tokens(width, height, seconds, 25.0 if str(output.get("fps")) == "25" else 12.5)
+    return tiering.output_tokens(width, height, seconds, float(output["fps"]) if str(output.get("fps")) in FRAME_RATES else 12.5)
 
 
 def build_plan(body: dict) -> dict:

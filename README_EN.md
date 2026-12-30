@@ -35,11 +35,14 @@ Files can be renamed: each list shows every weight file in its folder, and a wro
 | `FeiHouEasyMAGI2Media` | Upload reference images, videos and audio. |
 | `FeiHouEasyMAGI2` | Prompt, mode, aspect ratio, resolution, duration, fps and seed. Type `@` to insert uploaded media; it is shown as a tag with a thumbnail. |
 | `FeiHouEasyMAGI2Output` | Splits the settings into conditioning, latent, noise, VAEs and fps for the stock ComfyUI nodes. |
+| `FeiHouEasyMAGI2Second` | Two-pass sampling: decodes the small first pass, enlarges the pictures and encodes them again for the second sampler. Sound is kept. See the Two-Pass workflow. |
 
 - Official defaults: euler, simple, 16 steps, shift 7 for video and 3 for audio (built in, no shift node needed), no CFG.
 - The workflow uses the 6-step LoRA by Alissonerdx, [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors) (108 MB, put it in `models/loras/Magi2`). It is still marked WIP. Use 8 steps for more detail; avoid 4, fast motion ghosts.
 - Without that file, or for the best quality, select the LoRA node, press Ctrl+B to bypass it, and set `BasicScheduler` to 16 steps.
+- Frame rates: 12.5, 15, 16, 20, 24, 25 and 30. The official code only offers 12.5 and 25; the others are not officially supported.
 - Stock ComfyUI LoRA nodes have no effect here.
+- Expert layers run in a GPU program that PyTorch compiles on first use (RTX 30 series or newer, no CUDA install needed). Other cards, and NVFP4, BF16 and grouped INT4 files, use the plain code.
 - Keep `ModelAttentionBackend` on comfy kitchen attention (INT8, error below 1%). It needs an RTX 20 series card or newer. PyTorch attention is much slower on Windows for long videos.
 - Some options and messages are only in Chinese. The note inside the English workflow explains the options.
 
