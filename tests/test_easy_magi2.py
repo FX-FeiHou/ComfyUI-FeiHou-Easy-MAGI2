@@ -392,12 +392,14 @@ class Codec(unittest.TestCase):
         if program is None:
             self.skipTest("这张显卡不支持")
         shape, budget = model.Shape(moe_heads=heads, experts=E, top_k=3), model.Budget(heads, 4, 700)
-        for kind in (QTIP, W4A8, "w6a8_int8", "int8_tensorwise"):
-            with self.subTest(kind), torch.inference_mode():
+        for kind, half in ((QTIP, False), (QTIP, True), (W4A8, False), ("w6a8_int8", False), ("int8_tensorwise", False)):
+            with self.subTest(kind, half=half), torch.inference_mode():
                 torch.manual_seed(1)
                 rows = [self.marked(kind, heads * E, r, inner=n)[1]._map(torch.Tensor.cuda) for r, n in ((4096, 512), (512, 2048))]
                 for weight in rows:
                     weight.book = None if weight.book is None else weight.book.cuda()
+                    if half:  # 有的模型文件把行缩放存成 fp16
+                        weight.parts["weight_s_channel"] = weight.parts["weight_s_channel"].half()
                 x = torch.randn(1500, heads, 512, device="cuda").bfloat16()
                 scores = torch.rand(1500, heads, E, device="cuda") * torch.tensor([8.0, 4, 2, 1, 1, 0.5], device="cuda")  # 有热门有冷门
                 probs, ids = scores.topk(3)
