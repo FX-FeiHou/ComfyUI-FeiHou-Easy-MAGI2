@@ -63,6 +63,7 @@ def plan_for(model, options: dict, tokens: int, hardware: tiering.Hardware | Non
 def make_model(engine: dict):
     """标准的 MODEL。分层计划等到真正开始采样时才定，按那时的空闲量来。"""
     import comfy.model_management as mm
+    import comfy.patcher_extension
 
     from .engine import native
 
@@ -74,9 +75,15 @@ def make_model(engine: dict):
         print("[Easy MAGI-2] 分层计划\n  " + plan.text().replace("\n", "\n  "), flush=True)
         if plan.refused:
             raise RuntimeError(f"没有开始生成：{plan.refused}")
+        tiering.running = plan
         return plan
 
-    return native.make_model(engine["model"], planner, tiering.LAYERS, loras=loras)
+    def finished(_):
+        tiering.running = None
+
+    model = native.make_model(engine["model"], planner, tiering.LAYERS, loras=loras)
+    model.add_callback(comfy.patcher_extension.CallbacksMP.ON_CLEANUP, finished)  # 完成、出错、取消都会走到
+    return model
 
 
 # --------------------------------------------------------------------------- 加载器

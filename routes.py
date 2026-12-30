@@ -22,6 +22,9 @@ def _tokens(output: dict) -> int:
 
 
 def build_plan(body: dict) -> dict:
+    # 正在生成时，显存和内存大多是这次任务自己占着的，按剩下的空闲量重算会误报成“全在硬盘”
+    if (plan := tiering.running) is not None:
+        return {**plan.to_dict(), "problem": "", "running": True}
     options = {
         "tier_mode": body.get("tier_mode") if body.get("tier_mode") in tiering.MODES else tiering.MODE_AUTO,
         "vram_reserve_gb": max(0.0, float(body.get("vram_reserve_gb") or 0)),
@@ -34,7 +37,7 @@ def build_plan(body: dict) -> dict:
     except Exception as exc:
         problem, model = str(exc), None
     data = plan_for(model, options, _tokens(body.get("output") or {})).to_dict()
-    data.update(problem=problem)
+    data.update(problem=problem, running=False)
     return data
 
 

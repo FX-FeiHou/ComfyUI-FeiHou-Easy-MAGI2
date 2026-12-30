@@ -839,6 +839,18 @@ class Nodes(Folder):
         self.assertIn("缺少MAGI-2 主模型", data["problem"])
         self.assertTrue(data["nominal"] and len(data["tiers"]) == 40 and sum(data["counts"].values()) == 40)
 
+    def test_panel_shows_the_running_plan(self):
+        """生成途中刷新：任务自己占着显存和内存，不能按剩下的空闲量重算。"""
+        actual = tiering.make_plan(tiering.nominal_layout(), hw(46.9, 80.9), 77472)
+        self.assertGreater(min(actual.count("vram"), actual.count("ram")), 5)
+        body = {"model": "没有.safetensors", "output": {"seconds": 15, "resolution": "480P"}}
+        with mock.patch.object(nodes, "read_hardware", lambda **k: hw(13.7, 15)):
+            with mock.patch.object(tiering, "running", actual):
+                data = json.loads(json.dumps(routes.build_plan(body)))
+            after = routes.build_plan(body)
+        self.assertEqual((data["tiers"], data["running"], data["problem"]), (actual.tiers, True, ""))
+        self.assertEqual((after["counts"]["disk"], after["running"]), (40, False))
+
     def test_workflow_matches_nodes(self):
         files = sorted((ROOT / "workflow").glob("*.json"))
         self.assertEqual(len(files), 2)  # 中文版、英文版
@@ -1056,6 +1068,36 @@ class Native(Folder):
             self.run_nodes(patched)
         self.assertIsNone(self.model.model.diffusion_model._store)
         self.run_nodes(steps=1)
+
+    def test_running_plan_is_published_and_cleared(self):
+        """面板靠它显示实际分层：采样期间有，完成、出错、装载失败后都要清空。"""
+        plan = types.SimpleNamespace(tiers=["disk", "vram", "ram", "disk"], budget=(4, 64, 4096), pinned_limit=0, refused="", text=lambda: "测试")
+        make = self.native.make_model
+        engine = {"model": self.path, "options": {"vram_reserve_gb": 0.0}}
+        with mock.patch.object(nodes, "plan_for", lambda *a: plan), mock.patch.object(nodes, "read_hardware", lambda **k: None), \
+                mock.patch.object(self.native, "make_model", lambda source, planner, layers, loras: make(source, planner, 4, SHAPE, loras)):
+            patched = nodes.make_model(engine)
+        seen, stop = [], []
+
+        def attention(func, *args, **kwargs):
+            seen.append(tiering.running)
+            if stop:
+                raise RuntimeError("停")
+            return func(*args, **kwargs)
+
+        with mock.patch.object(nodes, "plan_for", lambda *a: plan), mock.patch.object(nodes, "read_hardware", lambda **k: None):
+            watched = patched.clone()
+            watched.model_options["transformer_options"]["optimized_attention_override"] = attention
+            self.run_nodes(watched, steps=1)
+            self.assertTrue(seen and all(x is plan for x in seen))
+            self.assertIsNone(tiering.running)
+            stop.append(1)
+            with self.assertRaisesRegex(RuntimeError, "停"):
+                self.run_nodes(watched, steps=1)
+            self.assertIsNone(tiering.running)
+            with mock.patch.object(store.Store, "load", side_effect=RuntimeError("读不了")), self.assertRaisesRegex(RuntimeError, "读不了"):
+                self.run_nodes(patched, steps=1)
+            self.assertIsNone(tiering.running)
 
     def test_wrong_wiring_is_explained(self):
         from comfy_extras import nodes_custom_sampler as custom

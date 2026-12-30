@@ -497,6 +497,7 @@ async function refreshPlan(node) {
             return cell;
         }));
         const { counts, hardware } = plan;
+        ui.title.textContent = plan.running ? "40 层放在哪里（正在生成，实际）" : "40 层放在哪里（预估）";
         const read = plan.read_seconds == null ? "" : `，约 ${plan.read_seconds.toFixed(0)} 秒`;
         ui.legend.replaceChildren(
             element("span", "is-vram", `显存 ${counts.vram} 层 · ${gb(plan.vram_used)} GB`),
@@ -505,13 +506,29 @@ async function refreshPlan(node) {
         );
         const note = plan.problem || plan.warnings[0] || "";
         ui.note.textContent = note
-            || `空闲显存 ${gb(hardware.vram_free)} GB，可用内存 ${gb(hardware.ram_free)} GB。生成前会按当时的空闲量重算。`;
+            || (plan.running ? "这是本次生成正在用的分配，生成结束后恢复预估。"
+                : `空闲显存 ${gb(hardware.vram_free)} GB，可用内存 ${gb(hardware.ram_free)} GB。生成前会按当时的空闲量重算。`);
         ui.note.classList.toggle("is-warning", Boolean(note));
         ui.root.title = [plan.problem, plan.text].filter(Boolean).join("\n\n");
     } catch (error) {
         if (ticket !== ui.ticket) return;
         ui.note.textContent = error.message;
         ui.note.classList.add("is-warning");
+    }
+}
+
+/** 开始计算和生成结束时自动刷新，面板不会停在旧数字上。 */
+function followRuns() {
+    let last = null;
+    const refresh = () => { for (const node of app.graph?._nodes || []) if (node.type === LOADER) node.__m2RefreshPlan?.(); };
+    api.addEventListener("progress", ({ detail }) => {
+        const step = `${detail?.prompt_id}/${detail?.node}`;
+        if (step === last) return;
+        last = step;
+        refresh();
+    });
+    for (const name of ["execution_success", "execution_error", "execution_interrupted"]) {
+        api.addEventListener(name, () => { last = null; refresh(); });
     }
 }
 
@@ -536,7 +553,7 @@ function setupLoader(node) {
     const title = element("b", "", "40 层放在哪里（预估）");
     title.title = "模型共 40 层，每个色块是一层。放在显存最快，内存其次，硬盘最慢；真正生成前会按当时的空闲量重新算";
     head.append(title, refresh, speed);
-    const ui = { root, bar: element("div", "fh-m2-tier-bar"), legend: element("div", "fh-m2-tier-legend"), note: element("div", "fh-m2-tier-note", "读取中…") };
+    const ui = { root, title, bar: element("div", "fh-m2-tier-bar"), legend: element("div", "fh-m2-tier-legend"), note: element("div", "fh-m2-tier-note", "读取中…") };
     root.append(head, ui.bar, ui.legend, ui.note);
     node.__m2Tier = ui;
     refresh.addEventListener("click", () => refreshPlan(node));
@@ -633,6 +650,7 @@ app.registerExtension({
         const style = element("style", "", STYLE);
         document.head.append(style);
         installMentions();
+        followRuns();
     },
     nodeCreated(node) {
         if (node.comfyClass === MEDIA) setupMedia(node);

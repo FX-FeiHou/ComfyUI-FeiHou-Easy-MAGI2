@@ -353,6 +353,9 @@ class Plan:
         return "\n".join(lines + [f"注意：{w}" for w in self.warnings])
 
 
+running: Plan | None = None  # 正在生成时，这次真正在用的计划
+
+
 def _spread(count: int, total: int) -> set[int]:
     """在 total 个位置里均匀挑 count 个。"""
     return {int((i + 0.5) * total / count) for i in range(count)} if count else set()
