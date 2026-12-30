@@ -138,7 +138,7 @@
       ],
       "flags": {},
       "order": 7,
-      "mode": 4,
+      "mode": 0,
       "properties": {
         "cnr_id": "comfyui-feihou-easy-magi2",
         "ver": "unknown",
@@ -186,11 +186,11 @@
         }
       ],
       "widgets_values": [
-        "Magi2/magi2_dmd2_4step_preview_g0050.safetensors",
+        "Magi2/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors",
         1
       ],
       "widgets_values_named": {
-        "lora": "Magi2/magi2_dmd2_4step_preview_g0050.safetensors",
+        "lora": "Magi2/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors",
         "strength": 1
       },
       "color": "#233",
@@ -628,10 +628,10 @@
       "outputs": [],
       "title": "使用说明",
       "widgets_values": [
-        "## 先安装这两个节点\n\n- **Easy MAGI-2**（加载器、媒体、生成）：[ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox**（视频合并保存）：[ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\n放进 ComfyUI/custom_nodes，重启 ComfyUI。\n\n## 先下载这些文件\n\n| 文件 | 放到 |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors]（约 137 GB，放 NVMe） | models/diffusion_models |\n| audio_latent_stats.safetensors | 主模型旁边 |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt]（pretrained_weight 里） | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| magi2_dmd2_4step_preview_g0050.safetensors（4 步加速 LoRA，可不装） | models/loras |\n\n## 参数怎么选\n\n- **第一次测试**：保持现在的参数（480P、5 秒、12.5 帧、16 步），能最快确认整套流程正常。\n- **正式出片**：分辨率换成 720P（最慢）；想更流畅再把帧率改成 25，计算量约翻倍。\n- **步数、采样器、shift**：用的是 ComfyUI 原版节点。官方默认 16 步、euler、画面 7 / 声音 3。\n- **4 步加速 LoRA**：默认略过，Basic Scheduler 是 16 步。要用时选中 LoRA 节点按 Ctrl+B 启用，并把步数改成 4；两处要一起改。\n- **注意力加速**：接在模型连线上。想加速就把 Model Attention Backend 改成 comfy kitchen attention，会有很小的精度损失。\n- **种子**：固定时改参数前后好对比；想换一个结果就改种子。\n- **额外预留显存 / 内存**：节点会自动留够，一般用 0；爆显存时把显存那项填 2 左右再试。\n- 不清楚哪个参数是什么意思，把鼠标停在上面就有解释。\n\n## 素材\n\n不上传素材就是文生视频。上传后在提示词里输入 @ 选择。"
+        "## 先安装这两个节点\n\n- **Easy MAGI-2**（加载器、媒体、生成）：[ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox**（视频合并保存）：[ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\n放进 ComfyUI/custom_nodes，重启 ComfyUI。\n\n## 先下载这些文件\n\n| 文件 | 放到 |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors]（约 137 GB，放 NVMe） | models/diffusion_models |\n| audio_latent_stats.safetensors | 主模型旁边 |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt]（pretrained_weight 里） | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors)（6 步加速 LoRA，108 MB） | models/loras/Magi2 |\n\n## 参数怎么选\n\n- **第一次测试**：保持现在的参数（480P、5 秒、12.5 帧、6 步），能最快确认整套流程正常。\n- **正式出片**：分辨率换成 720P（最慢）；想更流畅再把帧率改成 25，计算量约翻倍。\n- **步数、采样器**：用的是 ComfyUI 原版节点。用加速 LoRA 时 6 步，想要更多细节用 8 步；不用 LoRA 时 16 步，采样器都用 euler。shift 自带官方数值（画面 7 / 声音 3），不用另加节点。\n- **6 步加速 LoRA**：默认启用，强度 1，Basic Scheduler 是 6 步。想要最好画质：选中 LoRA 节点按 Ctrl+B 略过，并把步数改成 16；两处要一起改。不要用 4 步，快动作会有重影。\n- **注意力加速**：Model Attention Backend 保持 comfy kitchen attention，时间越长、画面越大，快得越多。选 pytorch attention 会慢很多，只在排查问题时用。\n- **种子**：固定时改参数前后好对比；想换一个结果就改种子。\n- **额外预留显存 / 内存**：节点会自动留够，一般用 0；爆显存时把显存那项填 2 左右再试。\n- 不清楚哪个参数是什么意思，把鼠标停在上面就有解释。\n\n## 素材\n\n不上传素材就是文生视频。上传后在提示词里输入 @ 选择。"
       ],
       "widgets_values_named": {
-        "text": "## 先安装这两个节点\n\n- **Easy MAGI-2**（加载器、媒体、生成）：[ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox**（视频合并保存）：[ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\n放进 ComfyUI/custom_nodes，重启 ComfyUI。\n\n## 先下载这些文件\n\n| 文件 | 放到 |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors]（约 137 GB，放 NVMe） | models/diffusion_models |\n| audio_latent_stats.safetensors | 主模型旁边 |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt]（pretrained_weight 里） | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| magi2_dmd2_4step_preview_g0050.safetensors（4 步加速 LoRA，可不装） | models/loras |\n\n## 参数怎么选\n\n- **第一次测试**：保持现在的参数（480P、5 秒、12.5 帧、16 步），能最快确认整套流程正常。\n- **正式出片**：分辨率换成 720P（最慢）；想更流畅再把帧率改成 25，计算量约翻倍。\n- **步数、采样器、shift**：用的是 ComfyUI 原版节点。官方默认 16 步、euler、画面 7 / 声音 3。\n- **4 步加速 LoRA**：默认略过，Basic Scheduler 是 16 步。要用时选中 LoRA 节点按 Ctrl+B 启用，并把步数改成 4；两处要一起改。\n- **注意力加速**：接在模型连线上。想加速就把 Model Attention Backend 改成 comfy kitchen attention，会有很小的精度损失。\n- **种子**：固定时改参数前后好对比；想换一个结果就改种子。\n- **额外预留显存 / 内存**：节点会自动留够，一般用 0；爆显存时把显存那项填 2 左右再试。\n- 不清楚哪个参数是什么意思，把鼠标停在上面就有解释。\n\n## 素材\n\n不上传素材就是文生视频。上传后在提示词里输入 @ 选择。"
+        "text": "## 先安装这两个节点\n\n- **Easy MAGI-2**（加载器、媒体、生成）：[ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox**（视频合并保存）：[ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\n放进 ComfyUI/custom_nodes，重启 ComfyUI。\n\n## 先下载这些文件\n\n| 文件 | 放到 |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors]（约 137 GB，放 NVMe） | models/diffusion_models |\n| audio_latent_stats.safetensors | 主模型旁边 |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt]（pretrained_weight 里） | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors)（6 步加速 LoRA，108 MB） | models/loras/Magi2 |\n\n## 参数怎么选\n\n- **第一次测试**：保持现在的参数（480P、5 秒、12.5 帧、6 步），能最快确认整套流程正常。\n- **正式出片**：分辨率换成 720P（最慢）；想更流畅再把帧率改成 25，计算量约翻倍。\n- **步数、采样器**：用的是 ComfyUI 原版节点。用加速 LoRA 时 6 步，想要更多细节用 8 步；不用 LoRA 时 16 步，采样器都用 euler。shift 自带官方数值（画面 7 / 声音 3），不用另加节点。\n- **6 步加速 LoRA**：默认启用，强度 1，Basic Scheduler 是 6 步。想要最好画质：选中 LoRA 节点按 Ctrl+B 略过，并把步数改成 16；两处要一起改。不要用 4 步，快动作会有重影。\n- **注意力加速**：Model Attention Backend 保持 comfy kitchen attention，时间越长、画面越大，快得越多。选 pytorch attention 会慢很多，只在排查问题时用。\n- **种子**：固定时改参数前后好对比；想换一个结果就改种子。\n- **额外预留显存 / 内存**：节点会自动留够，一般用 0；爆显存时把显存那项填 2 左右再试。\n- 不清楚哪个参数是什么意思，把鼠标停在上面就有解释。\n\n## 素材\n\n不上传素材就是文生视频。上传后在提示词里输入 @ 选择。"
       },
       "color": "#9c9dc9",
       "bgcolor": "#2d2e53"
@@ -775,82 +775,11 @@
       "bgcolor": "#653"
     },
     {
-      "id": 10,
-      "type": "MiniMaxH3SigmaShift",
-      "pos": [
-        1291.6530988506247,
-        77.07826533230663
-      ],
-      "size": [
-        330,
-        84
-      ],
-      "flags": {},
-      "order": 9,
-      "mode": 0,
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.50.0",
-        "Node name for S&R": "MiniMaxH3SigmaShift",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "version": "8.0.2",
-          "input_ue_unconnectable": {}
-        }
-      },
-      "inputs": [
-        {
-          "localized_name": "model",
-          "name": "model",
-          "type": "MODEL",
-          "link": 7
-        },
-        {
-          "localized_name": "视频偏移",
-          "name": "shift_video",
-          "type": "FLOAT",
-          "widget": {
-            "name": "shift_video"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "音频偏移",
-          "name": "shift_audio",
-          "type": "FLOAT",
-          "widget": {
-            "name": "shift_audio"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "模型",
-          "name": "MODEL",
-          "type": "MODEL",
-          "links": [
-            9
-          ]
-        }
-      ],
-      "widgets_values": [
-        7,
-        3
-      ],
-      "widgets_values_named": {
-        "shift_video": 7,
-        "shift_audio": 3
-      },
-      "color": "#323",
-      "bgcolor": "#535"
-    },
-    {
       "id": 11,
       "type": "ModelAttentionBackend",
       "pos": [
         1291.6530988506247,
-        215.1249679240439
+        77.07826533230663
       ],
       "size": [
         330,
@@ -874,7 +803,7 @@
           "localized_name": "model",
           "name": "model",
           "type": "MODEL",
-          "link": 9
+          "link": 7
         },
         {
           "localized_name": "attention",
@@ -898,10 +827,10 @@
         }
       ],
       "widgets_values": [
-        "pytorch attention"
+        "comfy kitchen attention"
       ],
       "widgets_values_named": {
-        "attention": "pytorch attention"
+        "attention": "comfy kitchen attention"
       },
       "color": "#323",
       "bgcolor": "#535"
@@ -977,12 +906,12 @@
       ],
       "widgets_values": [
         "simple",
-        16,
+        6,
         1
       ],
       "widgets_values_named": {
         "scheduler": "simple",
-        "steps": 16,
+        "steps": 6,
         "denoise": 1
       },
       "color": "#323",
@@ -993,7 +922,7 @@
       "type": "KSamplerSelect",
       "pos": [
         1291.6530988506247,
-        658.4518860662046
+        629
       ],
       "size": [
         330,
@@ -1047,7 +976,7 @@
       "type": "BasicGuider",
       "pos": [
         1291.6530988506247,
-        537.0315627405694
+        476
       ],
       "size": [
         330,
@@ -1098,7 +1027,7 @@
       "type": "FeiHouEasyMAGI2Output",
       "pos": [
         1291.6530988506247,
-        330.0782653323066
+        230
       ],
       "size": [
         329.99130440883994,
@@ -1378,7 +1307,7 @@
       7,
       3,
       0,
-      10,
+      11,
       0,
       "MODEL"
     ],
@@ -1389,14 +1318,6 @@
       15,
       0,
       "FEIHOU_MAGI2_CONTEXT"
-    ],
-    [
-      9,
-      10,
-      0,
-      11,
-      0,
-      "MODEL"
     ],
     [
       10,

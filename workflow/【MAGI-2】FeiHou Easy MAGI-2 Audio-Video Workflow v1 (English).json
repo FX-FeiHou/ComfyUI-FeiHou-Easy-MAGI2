@@ -131,7 +131,7 @@
       ],
       "flags": {},
       "order": 7,
-      "mode": 4,
+      "mode": 0,
       "properties": {
         "cnr_id": "comfyui-feihou-easy-magi2",
         "ver": "unknown",
@@ -178,11 +178,11 @@
         }
       ],
       "widgets_values": [
-        "Magi2/magi2_dmd2_4step_preview_g0050.safetensors",
+        "Magi2/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors",
         1
       ],
       "widgets_values_named": {
-        "lora": "Magi2/magi2_dmd2_4step_preview_g0050.safetensors",
+        "lora": "Magi2/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors",
         "strength": 1
       },
       "color": "#233",
@@ -607,10 +607,10 @@
       "outputs": [],
       "title": "How to Use",
       "widgets_values": [
-        "## Install these two node packs first\n\n- **Easy MAGI-2** (loader, media, generate): [ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox** (Video Combine, saves the video): [ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\nPut them in ComfyUI/custom_nodes and restart ComfyUI.\n\n## Then download these files\n\n| File | Folder |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors] (about 137 GB, keep it on NVMe) | models/diffusion_models |\n| audio_latent_stats.safetensors | next to the main model |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt] (in pretrained_weight) | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| magi2_dmd2_4step_preview_g0050.safetensors (4-step LoRA, optional) | models/loras |\n\n## Settings\n\n- **First test**: keep the current settings (480P, 5 s, 12.5 fps, 16 steps) to confirm that everything works.\n- **Final video**: switch the resolution to 720P (slowest). For smoother motion set 25 fps, which about doubles the work.\n- **Steps, sampler, shift**: these are stock ComfyUI nodes. Official defaults: 16 steps, euler, shift 7 for video / 3 for audio.\n- **4-step LoRA**: bypassed by default, so Basic Scheduler is set to 16 steps. To use it, select the LoRA node, press Ctrl+B to enable it, and set the steps to 4. Always change both together.\n- **Attention speed-up**: it sits on the model link. Set Model Attention Backend to comfy kitchen attention for more speed, with a very small loss of precision.\n- **Seed**: keep it fixed to compare settings; change it to get a different result.\n- **vram_reserve_gb / ram_reserve_gb**: enough is reserved automatically, so 0 is normally fine. If you run out of VRAM, try 2 for VRAM.\n\n## Options shown in Chinese\n\n| Option | Meaning |\n| --- | --- |\n| 自动分层（推荐） | automatic tiering (recommended) |\n| 省内存 / 最省 | use less RAM / use the least |\n| 自动 | auto: text-to-video without media, reference-to-video with media |\n| 文生视频 | text to video |\n| 首帧图生视频 | first frame to video |\n| 参考生视频 | reference to video |\n| 跟随第一张图 | match the first image |\n| 352P（最快） / 720P（最慢） | fastest / slowest |\n\n## Media\n\nWith no media it is text-to-video. After uploading, type @ in the prompt to pick a file."
+        "## Install these two node packs first\n\n- **Easy MAGI-2** (loader, media, generate): [ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox** (Video Combine, saves the video): [ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\nPut them in ComfyUI/custom_nodes and restart ComfyUI.\n\n## Then download these files\n\n| File | Folder |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors] (about 137 GB, keep it on NVMe) | models/diffusion_models |\n| audio_latent_stats.safetensors | next to the main model |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt] (in pretrained_weight) | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors) (6-step LoRA, 108 MB) | models/loras/Magi2 |\n\n## Settings\n\n- **First test**: keep the current settings (480P, 5 s, 12.5 fps, 6 steps) to confirm that everything works.\n- **Final video**: switch the resolution to 720P (slowest). For smoother motion set 25 fps, which about doubles the work.\n- **Steps, sampler**: these are stock ComfyUI nodes. 6 steps with the LoRA, 8 for more detail; 16 without it. Keep euler. The official shift (7 for video / 3 for audio) is built in, so no shift node is needed.\n- **6-step LoRA**: on by default at strength 1, with Basic Scheduler set to 6 steps. For the best quality, select the LoRA node, press Ctrl+B to bypass it, and set the steps to 16. Always change both together. Do not use 4 steps: fast motion leaves ghosts.\n- **Attention speed-up**: keep Model Attention Backend on comfy kitchen attention. The longer or larger the video, the more it saves. pytorch attention is much slower; use it only for troubleshooting.\n- **Seed**: keep it fixed to compare settings; change it to get a different result.\n- **vram_reserve_gb / ram_reserve_gb**: enough is reserved automatically, so 0 is normally fine. If you run out of VRAM, try 2 for VRAM.\n\n## Options shown in Chinese\n\n| Option | Meaning |\n| --- | --- |\n| 自动分层（推荐） | automatic tiering (recommended) |\n| 省内存 / 最省 | use less RAM / use the least |\n| 自动 | auto: text-to-video without media, reference-to-video with media |\n| 文生视频 | text to video |\n| 首帧图生视频 | first frame to video |\n| 参考生视频 | reference to video |\n| 跟随第一张图 | match the first image |\n| 352P（最快） / 720P（最慢） | fastest / slowest |\n\n## Media\n\nWith no media it is text-to-video. After uploading, type @ in the prompt to pick a file."
       ],
       "widgets_values_named": {
-        "text": "## Install these two node packs first\n\n- **Easy MAGI-2** (loader, media, generate): [ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox** (Video Combine, saves the video): [ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\nPut them in ComfyUI/custom_nodes and restart ComfyUI.\n\n## Then download these files\n\n| File | Folder |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors] (about 137 GB, keep it on NVMe) | models/diffusion_models |\n| audio_latent_stats.safetensors | next to the main model |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt] (in pretrained_weight) | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| magi2_dmd2_4step_preview_g0050.safetensors (4-step LoRA, optional) | models/loras |\n\n## Settings\n\n- **First test**: keep the current settings (480P, 5 s, 12.5 fps, 16 steps) to confirm that everything works.\n- **Final video**: switch the resolution to 720P (slowest). For smoother motion set 25 fps, which about doubles the work.\n- **Steps, sampler, shift**: these are stock ComfyUI nodes. Official defaults: 16 steps, euler, shift 7 for video / 3 for audio.\n- **4-step LoRA**: bypassed by default, so Basic Scheduler is set to 16 steps. To use it, select the LoRA node, press Ctrl+B to enable it, and set the steps to 4. Always change both together.\n- **Attention speed-up**: it sits on the model link. Set Model Attention Backend to comfy kitchen attention for more speed, with a very small loss of precision.\n- **Seed**: keep it fixed to compare settings; change it to get a different result.\n- **vram_reserve_gb / ram_reserve_gb**: enough is reserved automatically, so 0 is normally fine. If you run out of VRAM, try 2 for VRAM.\n\n## Options shown in Chinese\n\n| Option | Meaning |\n| --- | --- |\n| 自动分层（推荐） | automatic tiering (recommended) |\n| 省内存 / 最省 | use less RAM / use the least |\n| 自动 | auto: text-to-video without media, reference-to-video with media |\n| 文生视频 | text to video |\n| 首帧图生视频 | first frame to video |\n| 参考生视频 | reference to video |\n| 跟随第一张图 | match the first image |\n| 352P（最快） / 720P（最慢） | fastest / slowest |\n\n## Media\n\nWith no media it is text-to-video. After uploading, type @ in the prompt to pick a file."
+        "text": "## Install these two node packs first\n\n- **Easy MAGI-2** (loader, media, generate): [ComfyUI-FeiHou-Easy-MAGI2](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Easy-MAGI2)\n- **Toolbox** (Video Combine, saves the video): [ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox)\n\nPut them in ComfyUI/custom_nodes and restart ComfyUI.\n\n## Then download these files\n\n| File | Folder |\n| --- | --- |\n| [magi2_qtip_2bit.safetensors] (about 137 GB, keep it on NVMe) | models/diffusion_models |\n| audio_latent_stats.safetensors | next to the main model |\n| qwen3.5_27b_w4a8_int.safetensors | models/text_encoders |\n| [ear_vae_44k.pyt] (in pretrained_weight) | models/vae |\n| wan2.2_vae.safetensors | models/vae |\n| [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors) (6-step LoRA, 108 MB) | models/loras/Magi2 |\n\n## Settings\n\n- **First test**: keep the current settings (480P, 5 s, 12.5 fps, 6 steps) to confirm that everything works.\n- **Final video**: switch the resolution to 720P (slowest). For smoother motion set 25 fps, which about doubles the work.\n- **Steps, sampler**: these are stock ComfyUI nodes. 6 steps with the LoRA, 8 for more detail; 16 without it. Keep euler. The official shift (7 for video / 3 for audio) is built in, so no shift node is needed.\n- **6-step LoRA**: on by default at strength 1, with Basic Scheduler set to 6 steps. For the best quality, select the LoRA node, press Ctrl+B to bypass it, and set the steps to 16. Always change both together. Do not use 4 steps: fast motion leaves ghosts.\n- **Attention speed-up**: keep Model Attention Backend on comfy kitchen attention. The longer or larger the video, the more it saves. pytorch attention is much slower; use it only for troubleshooting.\n- **Seed**: keep it fixed to compare settings; change it to get a different result.\n- **vram_reserve_gb / ram_reserve_gb**: enough is reserved automatically, so 0 is normally fine. If you run out of VRAM, try 2 for VRAM.\n\n## Options shown in Chinese\n\n| Option | Meaning |\n| --- | --- |\n| 自动分层（推荐） | automatic tiering (recommended) |\n| 省内存 / 最省 | use less RAM / use the least |\n| 自动 | auto: text-to-video without media, reference-to-video with media |\n| 文生视频 | text to video |\n| 首帧图生视频 | first frame to video |\n| 参考生视频 | reference to video |\n| 跟随第一张图 | match the first image |\n| 352P（最快） / 720P（最慢） | fastest / slowest |\n\n## Media\n\nWith no media it is text-to-video. After uploading, type @ in the prompt to pick a file."
       },
       "color": "#9c9dc9",
       "bgcolor": "#2d2e53"
@@ -754,79 +754,11 @@
       "bgcolor": "#653"
     },
     {
-      "id": 10,
-      "type": "MiniMaxH3SigmaShift",
-      "pos": [
-        1291.6530988506247,
-        77.07826533230663
-      ],
-      "size": [
-        330,
-        84
-      ],
-      "flags": {},
-      "order": 9,
-      "mode": 0,
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.50.0",
-        "Node name for S&R": "MiniMaxH3SigmaShift",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "version": "8.0.2",
-          "input_ue_unconnectable": {}
-        }
-      },
-      "inputs": [
-        {
-          "localized_name": "model",
-          "name": "model",
-          "type": "MODEL",
-          "link": 7
-        },
-        {
-          "name": "shift_video",
-          "type": "FLOAT",
-          "widget": {
-            "name": "shift_video"
-          },
-          "link": null
-        },
-        {
-          "name": "shift_audio",
-          "type": "FLOAT",
-          "widget": {
-            "name": "shift_audio"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "name": "MODEL",
-          "type": "MODEL",
-          "links": [
-            9
-          ]
-        }
-      ],
-      "widgets_values": [
-        7,
-        3
-      ],
-      "widgets_values_named": {
-        "shift_video": 7,
-        "shift_audio": 3
-      },
-      "color": "#323",
-      "bgcolor": "#535"
-    },
-    {
       "id": 11,
       "type": "ModelAttentionBackend",
       "pos": [
         1291.6530988506247,
-        215.1249679240439
+        77.07826533230663
       ],
       "size": [
         330,
@@ -850,7 +782,7 @@
           "localized_name": "model",
           "name": "model",
           "type": "MODEL",
-          "link": 9
+          "link": 7
         },
         {
           "localized_name": "attention",
@@ -873,10 +805,10 @@
         }
       ],
       "widgets_values": [
-        "pytorch attention"
+        "comfy kitchen attention"
       ],
       "widgets_values_named": {
-        "attention": "pytorch attention"
+        "attention": "comfy kitchen attention"
       },
       "color": "#323",
       "bgcolor": "#535"
@@ -948,12 +880,12 @@
       ],
       "widgets_values": [
         "simple",
-        16,
+        6,
         1
       ],
       "widgets_values_named": {
         "scheduler": "simple",
-        "steps": 16,
+        "steps": 6,
         "denoise": 1
       },
       "color": "#323",
@@ -964,7 +896,7 @@
       "type": "KSamplerSelect",
       "pos": [
         1291.6530988506247,
-        658.4518860662046
+        629
       ],
       "size": [
         330,
@@ -1016,7 +948,7 @@
       "type": "BasicGuider",
       "pos": [
         1291.6530988506247,
-        537.0315627405694
+        476
       ],
       "size": [
         330,
@@ -1064,7 +996,7 @@
       "type": "FeiHouEasyMAGI2Output",
       "pos": [
         1291.6530988506247,
-        330.0782653323066
+        230
       ],
       "size": [
         329.99130440883994,
@@ -1337,7 +1269,7 @@
       7,
       3,
       0,
-      10,
+      11,
       0,
       "MODEL"
     ],
@@ -1348,14 +1280,6 @@
       15,
       0,
       "FEIHOU_MAGI2_CONTEXT"
-    ],
-    [
-      9,
-      10,
-      0,
-      11,
-      0,
-      "MODEL"
     ],
     [
       10,

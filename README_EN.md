@@ -14,7 +14,7 @@ Run MAGI-2, the 482B-parameter audio-video MoE model, inside ComfyUI.
 2. The only dependency is `imageio-ffmpeg` (reference video and audio). Most ComfyUI installs already have it; otherwise run `pip install -r requirements.txt`.
 3. Download the models, restart ComfyUI, and load the workflow marked `(English)` from the `workflow` folder. It saves the video with Video Combine V2 from [ComfyUI-FeiHou-Toolbox](https://github.com/FX-FeiHou/ComfyUI-FeiHou-Toolbox); any node that takes images, audio and a frame rate also works.
 
-A recent ComfyUI is required, because sampling and decoding use its stock nodes, including `MiniMaxH3SigmaShift`.
+A recent ComfyUI is required, because sampling and decoding use its stock nodes.
 
 | File | Size | Source | Folder |
 | --- | --- | --- | --- |
@@ -33,13 +33,14 @@ Files can be renamed: each list shows every weight file in its folder, and a wro
 | `FeiHouEasyMAGI2Loader` | Choose the models. 40 blocks show whether each layer sits in VRAM, RAM or on disk. |
 | `FeiHouEasyMAGI2Lora` | Optional LoRA between the loader and Generate. Chain several to stack them. Put files in `models/loras`. |
 | `FeiHouEasyMAGI2Media` | Upload reference images, videos and audio. |
-| `FeiHouEasyMAGI2` | Prompt, mode, aspect ratio, resolution, duration, fps and seed. Type `@` to insert uploaded media. |
+| `FeiHouEasyMAGI2` | Prompt, mode, aspect ratio, resolution, duration, fps and seed. Type `@` to insert uploaded media; it is shown as a tag with a thumbnail. |
 | `FeiHouEasyMAGI2Output` | Splits the settings into conditioning, latent, noise, VAEs and fps for the stock ComfyUI nodes. |
 
-- Official defaults: euler, simple, 16 steps, shift 7 for video and 3 for audio, no CFG.
-- The LoRA node in the workflow is bypassed and the steps are set to 16, so no LoRA file is needed. To use a 4-step LoRA, select the node, press Ctrl+B to enable it, and set `BasicScheduler` to 4 steps.
+- Official defaults: euler, simple, 16 steps, shift 7 for video and 3 for audio (built in, no shift node needed), no CFG.
+- The workflow uses the 6-step LoRA by Alissonerdx, [magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors) (108 MB, put it in `models/loras/Magi2`). It is still marked WIP. Use 8 steps for more detail; avoid 4, fast motion ghosts.
+- Without that file, or for the best quality, select the LoRA node, press Ctrl+B to bypass it, and set `BasicScheduler` to 16 steps.
 - Stock ComfyUI LoRA nodes have no effect here.
-- For faster attention, set `ModelAttentionBackend` to comfy kitchen attention (very small loss of precision).
+- Keep `ModelAttentionBackend` on comfy kitchen attention (INT8, error below 1%). It needs an RTX 20 series card or newer. PyTorch attention is much slower on Windows for long videos.
 - Some options and messages are only in Chinese. The note inside the English workflow explains the options.
 
 ## Problems

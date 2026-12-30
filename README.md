@@ -67,7 +67,7 @@
 **生成**
 
 - 提示词、画面、时长和种子。`media` 接媒体节点；不接就是文生视频。
-- 提示词里输入 `@` 选择媒体节点里的素材，例如 `让@Image1的女孩走进@Image2的房间`。`@图片1`、`@视频1`、`@音频1` 也可以。
+- 提示词里输入 `@` 选择媒体节点里的素材，例如 `让@Image1的女孩走进@Image2的房间`。`@图片1`、`@视频1`、`@音频1` 也可以。选好后会显示成带缩略图的标签，鼠标停上去看大图；变红说明这个编号没有素材。
 - “生成方式”（`mode`）：自动 / 文生视频 / 首帧图生视频 / 参考生视频。首帧模式用编号最小的图片作第一帧，其余素材当参考。
 - `model` 是标准的模型输出，`magi2_context` 接输出节点。
 
@@ -79,8 +79,8 @@
 
 | 环节 | 节点 | 官方默认 |
 | --- | --- | --- |
-| shift | `MiniMaxH3SigmaShift`（名字带 H3，这里通用） | 画面 7、声音 3；不接也是这组值 |
-| sigma、步数 | `BasicScheduler` | simple，16 步 |
+| shift | 不用接，模型自带官方数值 | 画面 7、声音 3；想改时才加 `MiniMaxH3SigmaShift`（名字带 H3，这里通用） |
+| sigma、步数 | `BasicScheduler` | simple；不用 LoRA 16 步，用加速 LoRA 6 步 |
 | 采样器 | `KSamplerSelect` | euler；heun 这类每步算两遍的，时间约翻倍 |
 | 采样 | `BasicGuider` + `SamplerCustomAdvanced` | 不需要 CFG |
 | 解码 | `VAEDecode`、`VAEDecodeAudio` | |
@@ -89,7 +89,8 @@
 
 「FeiHou Easy MAGI-2 LoRA」接在加载器和生成节点之间，要叠加几个就串几个。文件放 `models/loras`。
 
-- 示例工作流里的 LoRA 节点默认略过，步数是 16，没有 LoRA 文件也能直接跑。要用 4 步加速 LoRA 时，选中节点按 Ctrl+B 启用，并把 `BasicScheduler` 的步数改成 4。
+- 示例工作流默认用 Alissonerdx 的 6 步加速 LoRA：[magi2_dmd2_v3_4-6step_WIP_g0042.safetensors](https://huggingface.co/Alissonerdx/MAGI-2-ComfyUI/resolve/main/loras/magi2_dmd2_v3_4-6step_WIP_g0042.safetensors)（108 MB，放 `models/loras/Magi2`）。作者仍标为训练中（WIP）；想多点细节用 8 步，不要用 4 步，快动作会有重影。
+- 没有这个文件，或想要最好画质：选中 LoRA 节点按 Ctrl+B 略过，并把 `BasicScheduler` 的步数改成 16。
 - 任何量化版本都能用：增量加在每个线性层的输出上，不改动压缩的权重。
 - 加速 LoRA 要同时把 `BasicScheduler` 的步数改成它要求的步数（例如 6），采样器用 `euler`，强度 1，其余不变。
 - 只支持 MAGI-2 正式版的 LoRA。给 preview 版或别的模型训练的，加载时会直接提示。
@@ -97,16 +98,19 @@
 
 ## 注意力加速接口
 
+不接加速节点时，默认用 ComfyUI 自带的 INT8 注意力（comfy kitchen），不用另装东西；显卡或版本不支持就用 PyTorch 的。
+
 加速节点接在 `model` 连线上，有两层接口：
 
-1. **通用**：每次注意力都经过 `transformer_options["optimized_attention_override"]`。q、k、v 的形状是 `[1, 8, 行数, 136]`，k 和 v 比 q 多一行，那是模型自带的“汇点”；`transformer_options["block_index"]` 是层号。
+1. **通用**：每次注意力都经过 `transformer_options["optimized_attention_override"]`。除了 comfy kitchen，q、k、v 的形状都是 `[1, 8, 行数, 136]`，k 和 v 比 q 多一行，那是模型自带的“汇点”；`transformer_options["block_index"]` 是层号。
 2. **逐层**：`diffusion_model.blocks.{0..39}.attn.forward`，可以用 `add_object_patch` 整体替换。参数见 `engine/model.py` 的 `Attention`。
 
 | 现有节点 | 效果 |
 | --- | --- |
-| `ModelAttentionBackend` 选 comfy kitchen attention | 有效，INT8 计算，有很小的精度损失 |
+| `ModelAttentionBackend` 选 comfy kitchen attention | 推荐，和默认一样。5.2 万 token 时每层注意力从约 2.1 秒降到约 0.17 秒，误差不到 1% |
+| `ModelAttentionBackend` 选 pytorch attention | Windows 版 PyTorch 没有 Flash 内核，长视频会慢很多，只用来排查问题 |
 | SageAttention | 不加速：最多支持 128 维，这里是 136 维，会退回普通注意力 |
-| `BlockSparseAttention` | 不加速：要求 q 和 k 行数相同，会退回普通注意力 |
+| `BlockSparseAttention`（Spark、Sol） | 不要接：要求 q 和 k 行数相同，会退回普通注意力，反而更慢 |
 | 只给 H3 用的补丁 | 不能用 |
 
 ## 分层是怎么做的
@@ -125,14 +129,13 @@ Strata 和 Basalt 会把“最常用的专家”留在显存里，这里没有�
 
 ## 速度参考
 
-2bit 版，在 RTX 5090、128 GB 内存、NVMe 上，用**真实尺寸、随机数值**的权重测得（不是真实模型的成片）。更大的格式要从硬盘读更多，会明显更慢：
+2bit 版真实权重，在 RTX 5090 上逐层测得，只含计算和从内存上传，**不含读盘、装载模型和解码**。放不进显存和内存的层每步都要从硬盘读，会更慢；更大的格式也是：
 
-| 画面 | token | 每层 | 估算每步 | 估算 16 步 |
-| --- | --- | --- | --- | --- |
-| 640×352，5 秒，12.5 帧 | 约 1.5 万 | 约 1.2 秒 | 约 45 秒 | 约 12 分钟 |
-| 1280×720，5 秒，12.5 帧 | 约 5.8 万 | 约 5.3 秒 | 约 3.5 分钟 | 约 55 分钟 |
-
-把可用显存限制在 7 GB 时，640×352 每层约 1.4 秒。
+| 画面（12.5 帧） | token | 每层 | 估算每步 | 6 步（加速 LoRA） | 16 步 |
+| --- | --- | --- | --- | --- | --- |
+| 640×352，5 秒 | 约 1.5 万 | 0.5～0.7 秒 | 约 25 秒 | 约 2.5 分钟 | 约 7 分钟 |
+| 480P，5 秒 | 约 2.7 万 | 0.8～0.9 秒 | 约 35 秒 | 约 3.5 分钟 | 约 9 分钟 |
+| 480P，10 秒 | 约 5.2 万 | 1.4～1.6 秒 | 约 60 秒 | 约 6 分钟 | 约 16 分钟 |
 
 ## 常见问题
 
