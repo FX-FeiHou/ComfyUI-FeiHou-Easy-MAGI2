@@ -286,6 +286,8 @@ def output_tokens(width: int, height: int, seconds: float, fps: float) -> int:
 # (一次上传几个头的专家, 一次展开几个专家, 一次计算多少行)：显存越小，每批越小，只是慢一点
 BUDGETS = ((4, 64, 32768), (2, 32, 16384), (1, 32, 16384))
 SLOTS = 2  # 提前读取用的两块轮换缓冲区
+WINDOWS = os.name == "nt"
+SMALL_RAM = 50 * GIB  # 48 GB 及以下的机器
 
 
 def working_bytes(tokens: int, budget: tuple[int, int, int], layer: int = 0) -> int:
@@ -407,8 +409,11 @@ def make_plan(
 
     if "ram" not in tiers and "disk" not in tiers:
         staging = 0
-    # 锁页内存传得快，但锁太多会拖慢整个系统
+    # 锁页内存传得快，但锁太多会拖慢整个系统。Windows 最多只让锁总内存的一半左右，还和显卡的共享显存算在一起；
+    # 内存小的机器光两块缓冲区（2bit 约 7 GB）就可能让后面申请显存报 CUDA OOM，所以完全不锁
     pinned = max(0, int(min(hardware.ram_total * 0.4, hardware.ram_free * 0.6)))
+    if WINDOWS and hardware.ram_total < SMALL_RAM:
+        pinned = 0
     plan = Plan(tiers, BUDGETS[level], total("vram"), total("ram"), staging, pinned, total("disk"), vram_reserve,
                 ram_reserve, int(tokens), hardware, layout.total, layout.nominal, disk_speed, spinning, label=layout.label)
     if hardware.vram_free < need[-1]:

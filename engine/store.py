@@ -1,7 +1,8 @@
 """权重分层存放：每层整体放在显存、内存或硬盘，每步按 0→39 顺序取用。
 
 放在哪里由 tiering 的计划决定，运行中不会偷偷改；提前读取只改变搬运的先后，不改变计算结果。
-不在显存、也不在锁页内存里的层，由后台线程提前搬到两块轮换的锁页缓冲区。
+不在显存、也不在锁页内存里的层，由后台线程提前搬到两块轮换的缓冲区。
+缓冲区也算在锁页上限里：Windows 上锁页内存占的是显卡的“共享显存”，锁多了连正常申请显存都会报 CUDA OOM。
 """
 
 from __future__ import annotations
@@ -128,15 +129,25 @@ class Store:
 
     # ------------------------------------------------------------------ 装载
 
-    def _allocate(self, size: int, *, must_pin: bool = False) -> torch.Tensor:
-        if self.cuda and (must_pin or size <= self._pinned_left):
+    def _allocate(self, size: int) -> torch.Tensor:
+        """上限以内用锁页内存（传得快），超出就用普通内存：只是搬运慢一些，结果相同。"""
+        if size <= self._pinned_left:
             try:
                 buffer = _aligned(size, True)
                 self._pinned_left -= size
                 return buffer
             except RuntimeError:
-                self._pinned_left = 0  # 系统不肯再锁页，后面改用普通内存，只是搬运稍慢
+                self._pinned_left = 0  # 系统不肯再锁页，后面都用普通内存
+                self._forget_error()
         return _aligned(size, False)
+
+    def _forget_error(self) -> None:
+        """锁页失败会在 CUDA 里留下一个排队的错误，不清掉的话，下一次正常计算会莫名其妙报显存不足。"""
+        try:
+            torch.zeros(1, device=self.device).add_(1)
+            torch.cuda.synchronize(self.device)
+        except RuntimeError:
+            pass
 
     def _read(self, group: _Group, buffer: torch.Tensor) -> torch.Tensor:
         self._reader.load(group.spans, buffer.data_ptr())
@@ -171,7 +182,7 @@ class Store:
                 self.adapters.setdefault(where, []).append(adapter)
         if staged:
             size = max(self.groups[i].size for i in staged)
-            self._slots.extend(self._allocate(size, must_pin=True) for _ in range(SLOTS))
+            self._slots.extend(self._allocate(size) for _ in range(SLOTS))  # 先分配：每一层都要经过，最该锁页
         resident = [i for i, t in enumerate(self.tiers) if t != "disk"]
         for done, i in enumerate(resident):
             tick(done, len(resident))

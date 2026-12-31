@@ -48,6 +48,7 @@ Files can be renamed: each list shows every weight file in its folder, and a wro
 
 ## Problems
 
+- **Windows with 48 GB of RAM or less**: the nodes do not use pinned memory, because it can cause CUDA OOM errors while VRAM is still free. Transfers are a little slower. If a machine with more RAM has the same problem, start ComfyUI with `--disable-pinned-memory`; the nodes follow it.
 - **Out of VRAM**: close other programs that use VRAM, then set `vram_reserve_gb` to about 2, or lower the resolution or duration.
 - **Low on RAM**: raise `ram_reserve_gb`, or set `tier_mode` to 省内存 (use less RAM).
 - **Decoding failed**: keep the seed and settings and run again; sampling is not repeated.

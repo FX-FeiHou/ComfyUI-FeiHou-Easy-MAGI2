@@ -57,6 +57,14 @@ def _takes_bias(options) -> bool:
 attend.takes_bias = _takes_bias
 
 
+def _pinned_limit(planned: int) -> int:
+    """和 ComfyUI 共用一个锁页上限，扣掉它已经锁住的；启动参数 --disable-pinned-memory 在这里同样有效。"""
+    allowed = getattr(mm, "MAX_PINNED_MEMORY", None)  # 关闭时是 -1
+    if allowed is None:
+        return planned
+    return max(0, min(planned, int(allowed - getattr(mm, "TOTAL_PINNED_MEMORY", 0))))
+
+
 class Network(torch.nn.Module):
     """``source``：模型文件；``planner(token 数)`` 给出分层计划。"""
 
@@ -82,7 +90,9 @@ class Network(torch.nn.Module):
             if done % 5 == 0 or done == total:
                 print(f"[Easy MAGI-2] 装载模型 {done}/{total} 层", flush=True)
 
-        self._store = store.Store(self.source, plan.tiers, mm.get_torch_device(), pinned_limit=plan.pinned_limit, loras=self.loras)
+        pinned = _pinned_limit(plan.pinned_limit)
+        print(f"[Easy MAGI-2] 锁页内存最多用 {pinned / 1024**3:.1f} GB", flush=True)
+        self._store = store.Store(self.source, plan.tiers, mm.get_torch_device(), pinned_limit=pinned, loras=self.loras)
         self._budget = model.Budget(*plan.budget)
         self._store.load(loading)
 

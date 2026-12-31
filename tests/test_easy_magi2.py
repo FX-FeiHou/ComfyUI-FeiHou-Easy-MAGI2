@@ -817,6 +817,35 @@ class Plan(unittest.TestCase):
         self.assertEqual(more.vram_reserve - auto.vram_reserve, int(2.5 * G))
         self.assertEqual(more.ram_reserve - auto.ram_reserve, int(2.5 * G))
 
+    def test_small_windows_machines_do_not_pin(self):
+        def limit(ram, windows):
+            with mock.patch.object(tiering, "WINDOWS", windows):
+                return tiering.make_plan(tiering.nominal_layout(), hw(24, ram), 15000).pinned_limit
+
+        self.assertEqual([limit(r, True) for r in (31.8, 47.8)], [0, 0])
+        self.assertTrue(limit(63.8, True) > 0 and limit(31.8, False) > 0)
+
+    def test_buffers_stay_inside_the_pinned_limit(self):
+        """两块轮换缓冲区也要守上限；锁页失败后改用普通内存。"""
+        asked = []
+
+        def aligned(size, pinned):
+            asked.append(pinned)
+            if pinned and len(asked) > 2:
+                raise RuntimeError("CUDA error: out of memory")
+            return torch.empty(size, dtype=torch.uint8)
+
+        box = types.SimpleNamespace(_pinned_left=25, _forget_error=mock.Mock())
+        with mock.patch.object(store, "_aligned", aligned):
+            for _ in range(4):
+                store.Store._allocate(box, 10)
+            self.assertEqual(asked, [True, True, False, False])
+            box._pinned_left = 25
+            store.Store._allocate(box, 10)
+        self.assertEqual(asked[4:], [True, False])
+        self.assertEqual(box._pinned_left, 0)
+        box._forget_error.assert_called_once()
+
     def test_more_tokens_never_cache_more(self):
         kept = [tiering.make_plan(tiering.nominal_layout(), hw(32, 128), n).vram_used for n in range(5000, 90000, 5000)]
         self.assertEqual(kept, sorted(kept, reverse=True))
